@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Andrew Financial Runway Tester</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <div class="demo-banner">
+      <strong>Fake demo data only.</strong>
+      Andrew tester mode uses sample numbers and saves edits only in this browser.
+    </div>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Runway sections">
+        <div class="brand-block">
+          <p class="eyebrow">Financial Runway</p>
+          <h1>Andrew Tester</h1>
+        </div>
+        <nav id="sectionNav" class="section-nav" aria-label="Sections"></nav>
+        <div class="sidebar-actions">
+          <button class="ghost-button" id="resetDemoButton" type="button">Reset demo data</button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section id="start" class="page-section active" data-section-title="Start Here">
+          <div class="section-head">
+            <p class="eyebrow">Start Here</p>
+            <h2>Set the runway target</h2>
+          </div>
+
+          <div class="setup-grid">
+            <form class="setup-panel" id="quickSetupForm">
+              <label>
+                Cash on hand
+                <input id="setupCash" inputmode="decimal" type="number" min="0" step="25">
+              </label>
+              <label>
+                Protected buffer
+                <input id="setupBuffer" inputmode="decimal" type="number" min="0" step="25">
+              </label>
+              <label>
+                Cover-through date
+                <input id="setupCoverDate" type="date">
+              </label>
+              <button type="submit" class="primary-button">Update runway</button>
+            </form>
+
+            <div class="assumption-panel">
+              <h3>Spreadsheet model assumptions</h3>
+              <ul>
+                <li>Cash available equals cash on hand minus protected buffer.</li>
+                <li>Runway includes expected income dated through the cover-through date.</li>
+                <li>Must-pay bills include bills and card minimums due through the cover-through date.</li>
+                <li>Monthly items count once for each due date that lands in the selected range.</li>
+                <li>This tester does not connect to banks or store private financial data.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="guided-steps" aria-label="Guided setup progress">
+            <article>
+              <span>1</span>
+              <h3>Enter cash</h3>
+              <p>Use the total cash Andrew wants to test.</p>
+            </article>
+            <article>
+              <span>2</span>
+              <h3>Protect buffer</h3>
+              <p>Reserve money that should not be spent.</p>
+            </article>
+            <article>
+              <span>3</span>
+              <h3>Add income</h3>
+              <p>Include only income Andrew expects before the target date.</p>
+            </article>
+            <article>
+              <span>4</span>
+              <h3>Add bills</h3>
+              <p>Recurring due dates are counted automatically.</p>
+            </article>
+            <article>
+              <span>5</span>
+              <h3>Add cards</h3>
+              <p>Minimum payments are treated as must-pay bills.</p>
+            </article>
+            <article>
+              <span>6</span>
+              <h3>Pick target</h3>
+              <p>The dashboard shows the safest next move.</p>
+            </article>
+          </div>
+        </section>
+
+        <section id="dashboard" class="page-section" data-section-title="Dashboard">
+          <div class="section-head dashboard-head">
+            <div>
+              <p class="eyebrow">Dashboard</p>
+              <h2>Runway status</h2>
+            </div>
+            <button type="button" id="copySummaryButton" class="primary-button">Copy summary</button>
+          </div>
+
+          <div class="status-band" id="statusBand">
+            <div>
+              <p class="eyebrow">Next safest move</p>
+              <h3 id="nextMove">Loading...</h3>
+            </div>
+            <div class="status-pill" id="runwayStatus">Checking</div>
+          </div>
+
+          <div class="metric-grid">
+            <article class="metric-card">
+              <p>Cash available</p>
+              <strong id="metricAvailable">$0</strong>
+              <span>After protected buffer</span>
+            </article>
+            <article class="metric-card">
+              <p>Protected buffer</p>
+              <strong id="metricBuffer">$0</strong>
+              <span>Kept untouched</span>
+            </article>
+            <article class="metric-card">
+              <p>Must-pay bills</p>
+              <strong id="metricMustPay">$0</strong>
+              <span id="metricBillCount">0 due items</span>
+            </article>
+            <article class="metric-card">
+              <p>Expected income</p>
+              <strong id="metricIncome">$0</strong>
+              <span id="metricIncomeCount">0 income events</span>
+            </article>
+            <article class="metric-card emphasis">
+              <p>Projected gap/surplus</p>
+              <strong id="metricGap">$0</strong>
+              <span id="metricGapLabel">Through target date</span>
+            </article>
+            <article class="metric-card">
+              <p>Days covered</p>
+              <strong id="metricDays">0</strong>
+              <span id="metricCoverageDate">Calculating</span>
+            </article>
+          </div>
+
+          <div class="dashboard-lower">
+            <div class="runway-visual" aria-label="Runway meter">
+              <div class="meter-top">
+                <span>Runway meter</span>
+                <strong id="meterPercent">0%</strong>
+              </div>
+              <div class="meter-track">
+                <div id="meterFill" class="meter-fill"></div>
+              </div>
+              <div class="meter-labels">
+                <span>Today</span>
+                <span id="meterTarget">Target</span>
+              </div>
+            </div>
+            <div class="event-list-panel">
+              <h3>Next due items</h3>
+              <div id="upcomingEvents" class="event-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="cash" class="page-section" data-section-title="Cash">
+          <div class="section-head">
+            <p class="eyebrow">Cash</p>
+            <h2>Cash and buffer</h2>
+          </div>
+          <div class="form-grid two">
+            <label>
+              Cash on hand
+              <input id="cashOnHand" inputmode="decimal" type="number" min="0" step="25">
+            </label>
+            <label>
+              Protected buffer
+              <input id="protectedBuffer" inputmode="decimal" type="number" min="0" step="25">
+            </label>
+          </div>
+        </section>
+
+        <section id="bills" class="page-section" data-section-title="Bills">
+          <div class="section-head action-head">
+            <div>
+              <p class="eyebrow">Bills</p>
+              <h2>Bills due</h2>
+            </div>
+            <button type="button" class="primary-button" id="addBillButton">Add bill</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Amount</th>
+                  <th>Due day</th>
+                  <th>Repeats</th>
+                  <th>Remove</th>
+                </tr>
+              </thead>
+              <tbody id="billsTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="income" class="page-section" data-section-title="Income">
+          <div class="section-head action-head">
+            <div>
+              <p class="eyebrow">Income</p>
+              <h2>Expected income</h2>
+            </div>
+            <button type="button" class="primary-button" id="addIncomeButton">Add income</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Amount</th>
+                  <th>Next date</th>
+                  <th>Repeats</th>
+                  <th>Remove</th>
+                </tr>
+              </thead>
+              <tbody id="incomeTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="cards" class="page-section" data-section-title="Credit Cards">
+          <div class="section-head action-head">
+            <div>
+              <p class="eyebrow">Credit Cards</p>
+              <h2>Minimum payments</h2>
+            </div>
+            <button type="button" class="primary-button" id="addCardButton">Add card</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Card</th>
+                  <th>Minimum</th>
+                  <th>Due day</th>
+                  <th>Repeats</th>
+                  <th>Remove</th>
+                </tr>
+              </thead>
+              <tbody id="cardsTable"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="moves" class="page-section" data-section-title="Money Moves">
+          <div class="section-head action-head">
+            <div>
+              <p class="eyebrow">Money Moves</p>
+              <h2>Tracker</h2>
+            </div>
+            <button type="button" class="primary-button" id="addMoveButton">Add move</button>
+          </div>
+          <div id="movesList" class="moves-list"></div>
+        </section>
+
+        <section id="simulator" class="page-section" data-section-title="What-If Simulator">
+          <div class="section-head">
+            <p class="eyebrow">What-If Simulator</p>
+            <h2>Test one change</h2>
+          </div>
+          <div class="simulator-grid">
+            <form id="simulatorForm" class="setup-panel">
+              <label>
+                Extra cash today
+                <input id="simExtraCash" inputmode="decimal" type="number" step="25" value="0">
+              </label>
+              <label>
+                Extra income before target
+                <input id="simExtraIncome" inputmode="decimal" type="number" step="25" value="0">
+              </label>
+              <label>
+                Delay bills by
+                <input id="simDelayBills" inputmode="numeric" type="number" min="0" max="45" step="1" value="0">
+              </label>
+              <label>
+                Cut spending before target
+                <input id="simCutSpending" inputmode="decimal" type="number" step="25" value="0">
+              </label>
+              <button type="submit" class="primary-button">Run what-if</button>
+            </form>
+            <div class="sim-result" id="simResult">
+              <p class="eyebrow">Scenario result</p>
+              <h3>No scenario run yet</h3>
+              <p>Enter a change and run the what-if.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="calendar" class="page-section" data-section-title="Runway Calendar">
+          <div class="section-head">
+            <p class="eyebrow">Runway Calendar</p>
+            <h2>Cash events through target</h2>
+          </div>
+          <div id="calendarList" class="calendar-list"></div>
+        </section>
+
+        <section id="feedback" class="page-section" data-section-title="Tester Feedback">
+          <div class="section-head action-head">
+            <div>
+              <p class="eyebrow">Tester Feedback</p>
+              <h2>Andrew feedback report</h2>
+            </div>
+            <button type="button" class="primary-button" id="copyFeedbackButton">Copy feedback</button>
+          </div>
+          <form id="feedbackForm" class="feedback-grid">
+            <label>
+              What felt clear?
+              <textarea id="feedbackClear" rows="4">The dashboard makes the gap/surplus easy to see.</textarea>
+            </label>
+            <label>
+              What felt confusing?
+              <textarea id="feedbackConfusing" rows="4">I want to compare two cover-through dates side by side.</textarea>
+            </label>
+            <label>
+              What would make this more useful?
+              <textarea id="feedbackUseful" rows="4">Add a simple priority label for bills that can be delayed.</textarea>
+            </label>
+            <label>
+              Would Andrew use this again?
+              <select id="feedbackUseAgain">
+                <option>Yes</option>
+                <option>Maybe</option>
+                <option>No</option>
+              </select>
+            </label>
+          </form>
+          <label class="report-output">
+            Copyable report
+            <textarea id="feedbackReport" rows="9" readonly></textarea>
+          </label>
+        </section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
